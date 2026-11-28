@@ -3,6 +3,7 @@ import { CubePlayer } from "./Cube.jsx";
 import { sampleFormulas } from "./cube-data.mjs";
 import { FormulaDetail, FormulaEditor, FormulaList, FormulaReview } from "./Formula.jsx";
 import { Records } from "./Records.jsx";
+import { AlbumPreview } from "./PhotoAlbum.jsx";
 import { Timer, useLocalValue } from "./Timer.jsx";
 
 const nav = [
@@ -57,7 +58,7 @@ export default function Workbench({ route }) {
       </> : view === "cube" ? <>
         <div className="title-row"><div><h1>3D 魔方</h1><p>转一下，换个角度看。</p></div></div>
         <div className="cube-layout"><CubePlayer free /></div>
-      </> : view === "records" ? <Records />
+      </> : view === "records" ? (id === "album-preview" ? <AlbumPreview /> : <Records />)
         : <><h1>找不到这个页面</h1><a href="#/">回首页</a></>}
     </main>
   </div>;

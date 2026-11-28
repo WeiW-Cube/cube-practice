@@ -26,9 +26,9 @@ export const timeText = (n) => n < 6000
   ? (n / 100).toFixed(2)
   : `${Math.floor(n / 6000)}:${((n % 6000) / 100).toFixed(2).padStart(5, "0")}`;
 
-export function parseAttempts(input) {
+export function parseAttempts(input, max = 5) {
   const pieces = input.trim().split(/[\s,，、]+/).filter(Boolean);
-  if (pieces.length < 1 || pieces.length > 5) throw new Error("请输入 1–5 次成绩。");
+  if (pieces.length < 1 || pieces.length > max) throw new Error(`请输入 1–${max} 次成绩。`);
   return pieces.map((raw) => {
     const item = raw.toUpperCase();
     if (item === "DNF" || item === "DNS") return { status: item };
