@@ -50,7 +50,7 @@ export function Cover() {
       <section className="quote-library" aria-label="句子库">
         {quotes.map((quote, index) => (
           <article className={`quote-screen palette-${index % 5}`} key={quote[0] + quote[1]}>
-            {index === 0 && <p className="quote-library-label">句子库</p>}
+            {index === 0 && <div className="quote-library-label quote-library-heading"><p>句子库</p><a href="#/quotes/daily">每日名言<span aria-hidden="true"> ↗</span></a></div>}
             <Quote quote={quote} as="h2" />
             {index === quotes.length - 1 && <a className="screen-link" href="#/">回首页</a>}
           </article>
