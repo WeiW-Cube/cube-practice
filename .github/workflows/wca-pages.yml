@@ -44,8 +44,8 @@ jobs:
         if: steps.refresh.outputs.publish == 'true'
         run: |
           npm ci
-          node --test tests/*.test.mjs
           npm run build
+          node --test tests/*.test.mjs
       - name: Save changed results
         if: steps.refresh.outputs.publish == 'true'
         shell: bash
