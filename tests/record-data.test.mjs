@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { parseAttempts } from "../src/cube-data.mjs";
-import { albumKey, makeBackup, mergeArchive, parseBackup, personalBests, readArchive, recordsCsv } from "../src/record-data.mjs";
+import { albumKey, emptyArchive, makeBackup, meetingKey, mergeArchive, parseBackup, personalBests, readArchive, recordsCsv } from "../src/record-data.mjs";
 import { photoLimit, photoSelection } from "../src/album-data.mjs";
 
 const record = {
@@ -73,4 +74,27 @@ test("official superscripts and nine-attempt head-to-head scores survive JSON an
   assert.match(matchRow, /"9\.00","7\.00","","","","3:5"/);
   assert.throws(() => parseBackup(JSON.stringify(makeBackup({ ...archive,
     records: [{ ...match, averageMark: "PR" }] }))));
+});
+
+test("the public release contains only checked competition results and their event metadata", () => {
+  const text = readFileSync(new URL("../src/data/published-results.json", import.meta.url), "utf8");
+  const { pendingMarkIds, ...raw } = JSON.parse(text);
+  const published = parseBackup(text);
+  assert.deepEqual(raw, makeBackup(published));
+  assert.deepEqual(published.awards, []);
+  assert.equal(published.records.length, 121);
+  assert.equal(mergeArchive(emptyArchive, published).records.length, published.records.length);
+  assert.equal(published.records.filter((r) => r.athlete === "A").length, 80);
+  for (const [source, count] of [["WCA", 23], ["One 魔方", 67], ["中国魔方官网", 31]]) {
+    assert.equal(published.records.filter((r) => r.source === source).length, count);
+  }
+  const keys = new Set(published.records.map(meetingKey));
+  assert.ok(published.meetings.every((entry) => keys.has(meetingKey(entry))));
+  assert.equal(published.records.flatMap((r) => [r.singleMark, r.averageMark]).filter(Boolean).length, 20);
+  assert.equal(new Set(pendingMarkIds).size, 3);
+  for (const id of pendingMarkIds) {
+    const match = published.records.find((r) => r.id === id);
+    assert.equal(match?.source, "中国魔方官网");
+    assert.ok(!match.singleMark && !match.averageMark);
+  }
 });

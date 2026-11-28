@@ -3,6 +3,9 @@ import { attemptText, parseAttempts, roundSummary } from "./cube-data.mjs";
 import { albumKey, athleteNames, averageFormat, emptyArchive, events, formats, httpsLink, isMeetingDate, makeBackup, maxAttempts, meetingKey, mergeArchive, parseBackup, personalBests, readArchive, recordsCsv } from "./record-data.mjs";
 import { PhotoAlbum } from "./PhotoAlbum.jsx";
 import { useLocalValue } from "./Timer.jsx";
+import published from "./data/published-results.json";
+
+const pendingMarks = new Set(published.pendingMarkIds);
 
 function groupBy(data, field) {
   const groups = new Map();
@@ -141,17 +144,19 @@ function Awards({ meeting, rounds, awards, saveAward, removeAward }) {
 
 export function Records() {
   const [athlete, select] = useState("A");
+  const [showPublic, setShowPublic] = useState(true);
   const [stored, updateArchive, saved] = useLocalValue("competition", emptyArchive);
   const archive = readArchive(stored);
-  const { records, awards } = archive;
+  const { awards } = archive;
+  const results = showPublic ? published : archive;
   const [form, setForm] = useState(null);
   const [dateForm, setDateForm] = useState(false);
   const [error, setError] = useState("");
   const empty = { competition: "", date: "", event: "三阶", round: "第一轮", format: "Ao5", attempts: "", official: "" };
-  const visible = records.filter((r) => r.athlete === athlete).sort((a, b) => b.date.localeCompare(a.date));
+  const visible = results.records.filter((r) => r.athlete === athlete).sort((a, b) => b.date.localeCompare(a.date));
   const visibleAwards = awards.filter((r) => r.athlete === athlete);
-  const dateEntries = (archive.meetings ?? []).filter((r) => r.athlete === athlete);
-  const meetings = new Map([...visible, ...visibleAwards, ...dateEntries].map((entry) => {
+  const dateEntries = (results.meetings ?? []).filter((r) => r.athlete === athlete);
+  const meetings = new Map([...visible, ...(showPublic ? [] : visibleAwards), ...dateEntries].map((entry) => {
     const { athlete, date, competition, endDate = "" } = entry;
     return [meetingKey(entry), { athlete, date, competition, endDate }];
   }));
@@ -205,7 +210,9 @@ export function Records() {
     } catch (err) { setError(err.message); }
   }
   function update(key, value) { setForm((last) => ({ ...last, [key]: value })); }
-  function choose(key) { select(key); setForm(null); setDateForm(false); setError(""); }
+  function clearForms() { setForm(null); setDateForm(false); setError(""); }
+  function choose(key) { select(key); clearForms(); }
+  function chooseScope(isPublic) { setShowPublic(isPublic); clearForms(); }
   function edit(record) { setForm({ ...record, attempts: record.attempts.map(attemptText).join("，") }); setError(""); }
   function saveDate(e) {
     e.preventDefault();
@@ -229,11 +236,15 @@ export function Records() {
 
   return <>
     <div className="title-row">
-      <div><h1>参赛记录</h1><p>成绩仅存在此浏览器，不会上传。</p></div>
-      <div className="row">
+      <div><h1>参赛记录</h1><p>官方成绩公开；个人录入、照片和奖状仅在此浏览器保存。</p></div>
+      {!showPublic && <div className="row">
         <button className="button" onClick={() => { setDateForm(true); setForm(null); setError(""); }}>先记日期</button>
         <button className="button primary" onClick={() => { setForm(empty); setDateForm(false); setError(""); }}>记成绩</button>
-      </div>
+      </div>}
+    </div>
+    <div className="row filters" role="group" aria-label="成绩范围">
+      <button className="pill" type="button" aria-pressed={showPublic} onClick={() => chooseScope(true)}>官方成绩</button>
+      <button className="pill" type="button" aria-pressed={!showPublic} onClick={() => chooseScope(false)}>我的记录</button>
     </div>
     <div className="row filters" role="group" aria-label="选择运动员">
       {Object.entries(athleteNames).map(([key, name]) => <button className="pill athlete-pill" key={key} type="button"
@@ -241,7 +252,7 @@ export function Records() {
         <span>{name.zh}</span><span className="athlete-en" lang="en">{name.en}</span>
       </button>)}
     </div>
-    {!saved && <p className="error" role="alert">本浏览器无法保存，关闭页面后记录会丢失。</p>}
+    {!saved && <p className="error" role="alert">本浏览器无法保存个人记录，关闭页面后本地修改会丢失。</p>}
     {dateForm && <form className="panel form-grid" onSubmit={saveDate} aria-label="登记赛事日期">
       <label className="field wide">比赛<input className="input" name="competition" required maxLength={80} /></label>
       <label className="field">开始日期<input className="input" type="date" name="date" required /></label>
@@ -274,7 +285,7 @@ export function Records() {
       </div>
       {error && <p className="error wide" role="alert">{error}</p>}
     </form>}
-    <section className="records" aria-label={`${athleteNames[athlete].zh}的参赛记录`}>
+    <section className="records" aria-label={`${athleteNames[athlete].zh}的${showPublic ? "官方成绩" : "个人记录"}`}>
       {!!meetings.size && <details className="panel feature-panel timeline">
         <summary>参赛时间线 · {meetings.size} 场</summary>
         <ol>{[...meetings.entries()].sort(([, a], [, b]) => b.date.localeCompare(a.date)).map(([key, meeting]) =>
@@ -292,7 +303,7 @@ export function Records() {
         <div className="record-title"><h2>{meeting.competition}</h2>{meeting.date ? <span><time dateTime={meeting.date}>{meeting.date}</time>
           {meeting.endDate && meeting.endDate !== meeting.date && <> 至 <time dateTime={meeting.endDate}>{meeting.endDate}</time></>}</span> : <span className="muted">日期待补</span>}</div>
         {!!(links.length || sources.length) && <div className="row official-links">{sources.map((source) => <span key={source}>{source}</span>)}{links.map((link, index) => <a href={link} key={link} target="_blank" rel="noreferrer">赛事来源{links.length > 1 && ` ${index + 1}`}</a>)}</div>}
-        {!rounds.length && <button type="button" className="button" onClick={() => {
+        {!showPublic && !rounds.length && <button type="button" className="button" onClick={() => {
           setForm({ ...empty, competition: meeting.competition, date: meeting.date }); setDateForm(false); setError("");
           requestAnimationFrame(() => document.querySelector('form[aria-label="轮次成绩录入"]')?.scrollIntoView({ block: "nearest" }));
         }}>补录成绩</button>}
@@ -302,18 +313,19 @@ export function Records() {
             const { bestText, avgText } = roundSummary(r.attempts, r.format);
             return <div className="record-round" key={r.id}>
               <div className="record-title"><strong>{r.round} · {formats[r.format]}</strong>
-                <button className="button" type="button" onClick={() => edit(r)}>编辑本轮</button></div>
+                {!showPublic && <button className="button" type="button" onClick={() => edit(r)}>编辑本轮</button>}</div>
               <ol className="attempts" aria-label="各次成绩">{r.attempts.map((attempt, i) => <li key={i}>{attemptText(attempt)}</li>)}</ol>
               <p className="muted">单次最佳 {bestText}{r.singleMark && <sup className="record-mark">{r.singleMark}</sup>}
                 {averageFormat(r.format) && <> · 平均 {avgText ?? "待补齐"}{r.averageMark && <sup className="record-mark">{r.averageMark}</sup>}</>}
-                {r.matchScore && ` · 比分 ${r.matchScore}`}</p>
+                {r.matchScore && ` · 比分 ${r.matchScore}`}
+                {showPublic && pendingMarks.has(r.id) && " · 上标待核"}</p>
             </div>;
           })}
         </section>)}
         <PhotoAlbum storageKey={albumKey(meeting)} />
         <Awards meeting={meeting} rounds={rounds} awards={groupedAwards.get(key) ?? []} saveAward={saveAward} removeAward={removeAward} />
       </article>; })}
-      <Backup archive={archive} updateArchive={updateArchive} />
+      {!showPublic && <Backup archive={archive} updateArchive={updateArchive} />}
     </section>
   </>;
 }
