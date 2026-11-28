@@ -4,7 +4,7 @@ import { Timer } from "./Timer.jsx";
 import { groups, normalizeMoves, zbGroups } from "./cube-data.mjs";
 
 export function FormulaList({ items, favorites, history, setHistory }) {
-  const [group, setGroup] = useState("OLL");
+  const [group, setGroup] = useState("入门");
   const [subgroup, setSubgroup] = useState("全部");
   const [search, setSearch] = useState("");
   const term = normalizeMoves(search).toLowerCase();
@@ -34,6 +34,7 @@ export function FormulaList({ items, favorites, history, setHistory }) {
             onClick={() => setSubgroup(g)}>{g}</button>)}
           <span className="muted">精选例题</span>
         </div>}
+        {group === "收藏" && <p className="muted favorites-note">收藏仅保存在此浏览器。</p>}
         {matching.length ? <div className="formula-grid">
           {matching.map((item) => <a className="formula-card" href={`#/formulas/${item.id}`} key={item.id}>
             <CaseDiagram item={item} />
