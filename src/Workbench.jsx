@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { CubePlayer } from "./Cube.jsx";
 import { sampleFormulas } from "./cube-data.mjs";
-import { FormulaDetail, FormulaEditor, FormulaList } from "./Formula.jsx";
+import { FormulaDetail, FormulaEditor, FormulaList, FormulaReview } from "./Formula.jsx";
 import { Records } from "./Records.jsx";
 import { Timer, useLocalValue } from "./Timer.jsx";
 
@@ -13,6 +13,7 @@ export default function Workbench({ route }) {
   const [view, id, action] = route;
   const [overrides, setOverrides, saved] = useLocalValue("formulas", {});
   const [favorites, setFavorites] = useLocalValue("favorites", []);
+  const [progress, updateProgress] = useLocalValue("formula-progress", {});
   const [history, setHistory] = useLocalValue("practice", []);
   const main = useRef(null);
   const path = route.join("/");
@@ -27,21 +28,30 @@ export default function Workbench({ route }) {
   function favorite() {
     setFavorites((prior) => prior.includes(id) ? prior.filter((val) => val !== id) : [...prior, id]);
   }
+  function setProgress(id, status) {
+    updateProgress((previous) => {
+      const next = { ...previous };
+      if (status) next[id] = status;
+      else delete next[id];
+      return next;
+    });
+  }
 
   return <div className={view === "records" ? "workbench workbench-records" : "workbench"}>
     <header className="topbar wrap">
       <a className="wordmark" href="#/" aria-label="魔方练习室，回首页">魔方练习室</a>
       <nav className="tools-nav" aria-label="练习工具">
-        {nav.map(([route, name]) => <a href={`#/${route}`} key={route} aria-current={view === route ? "page" : undefined}>{name}</a>)}
+        {nav.map(([route, name]) => <a href={`#/${route}`} key={route} aria-current={view === route || (view === "review" && route === "formulas") ? "page" : undefined}>{name}</a>)}
       </nav>
     </header>
     <main className="tool-main wrap" tabIndex="-1" ref={main} key={path}>
       {view === "formulas" ? <>
         {!saved && <p className="error" role="alert">此浏览器禁止保存公式，关闭页面后本次修改会丢失。</p>}
-        {!id ? <FormulaList items={items} favorites={favorites} history={history} setHistory={setHistory} />
+        {!id ? <FormulaList items={items} favorites={favorites} history={history} setHistory={setHistory} progress={progress} />
           : id === "new" || (action === "edit" && item) ? <FormulaEditor item={item} save={save} />
-          : <FormulaDetail item={item} favorite={favorites.includes(id)} onFavorite={favorite} />}
-      </> : view === "timer" ? <>
+          : <FormulaDetail item={item} favorite={favorites.includes(id)} onFavorite={favorite} progress={progress[id]} setProgress={(status) => setProgress(id, status)} />}
+      </> : view === "review" ? <FormulaReview items={items} progress={progress} setProgress={setProgress} />
+      : view === "timer" ? <>
         <div className="title-row"><div><h1>计时器</h1><p>触屏或空格键，开始和停止。</p></div></div>
         <Timer history={history} setHistory={setHistory} />
       </> : view === "cube" ? <>

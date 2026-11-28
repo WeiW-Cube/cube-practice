@@ -46,7 +46,7 @@ export function attemptText(attempt) {
   return timeText(attempt.centis) + (attempt.status === "+2" ? "+2" : "");
 }
 
-export function roundSummary(attempts, format) {
+export function roundMetrics(attempts, format) {
   const ranked = attempts.map((attempt) => "centis" in attempt
     ? attempt.centis + (attempt.status === "+2" ? 200 : 0) : Infinity).sort((a, b) => a - b);
   const best = ranked[0];
@@ -56,5 +56,10 @@ export function roundSummary(attempts, format) {
   const average = forMean?.reduce((sum, n) => sum + n, 0) / 3;
   const avgText = forMean ? (Number.isFinite(average) ? timeText(average < 60000
     ? Math.round(average) : Math.round(average / 100) * 100) : "DNF") : null;
+  return { bestText, avgText, bestValue: best, avgValue: Number.isFinite(average) ? average : null };
+}
+
+export function roundSummary(attempts, format) {
+  const { bestText, avgText } = roundMetrics(attempts, format);
   return { bestText, avgText };
 }

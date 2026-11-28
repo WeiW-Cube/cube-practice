@@ -113,6 +113,25 @@ p.error { border-inline-start: 3px solid var(--blue); padding-inline-start: 8px;
 .athlete-pill { min-inline-size: 118px; gap: 3px; line-height: 1.25; }
 .athlete-en { font-size: .82rem; font-weight: 550; color: var(--subtle); }
 .athlete-pill[aria-pressed="true"] .athlete-en { color: #355580; }
+.feature-panel + *, * + .feature-panel { margin-block-start: 16px; }
+.feature-panel[open] { display: grid; }
+.feature-panel > summary, .award-list > summary { color: var(--blue); font-weight: 750; cursor: pointer; padding-block: 5px; }
+.feature-panel[open] > :not(summary), .award-list[open] > :not(summary) { margin-block-start: 12px; }
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.summary-card { padding: 14px; background: var(--glass-lit); border-radius: 12px; }
+.summary-card strong, .practice-best strong { color: var(--blue); font-variant-numeric: tabular-nums; }
+.recent { margin-top: 8px; }
+.recent ul, .award-list ul { padding-inline-start: 22px; overflow-wrap: anywhere; }
+.award-list { margin-block-start: 16px; padding-block-start: 8px; border-block-start: 1px solid var(--line); }
+.award-list ul:empty { display: none; }
+.award-list li + li { margin-block-start: 12px; }
+.award-list li .row { margin-block-start: 6px; }
+.official-links { color: var(--blue); margin-block-end: 12px; }
+.review-panel { max-inline-size: 540px; justify-items: start; }
+.review-panel .case-stage { inline-size: 100%; min-block-size: 155px; }
+.review-panel .case-stage twisty-player { height: 155px; }
+.review-panel h2 { margin: 0; }
+.tool-main .practice-best { margin-block-end: 10px; }
 
 @media (max-width: 1000px) {
   .wrap { width: min(92%, 1264px); }

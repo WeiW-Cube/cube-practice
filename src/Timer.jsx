@@ -96,7 +96,10 @@ export function Timer({ compact = false, history, setHistory }) {
       </section>
       <section className="panel">
         <h2>练习记录</h2>
-        {history.length ? <ol className="practice-list">{history.map((val, i) => <li key={i}>{timeText(val)}</li>)}</ol>
+        {history.length ? <>
+          <p className="practice-best">本机最近 {history.length} 次最佳 <strong>{timeText(Math.min(...history))}</strong></p>
+          <ol className="practice-list">{history.map((val, i) => <li key={i}>{timeText(val)}</li>)}</ol>
+        </>
           : <p className="muted">还没有练习成绩。</p>}
       </section>
     </div>

@@ -1,14 +1,8 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { attemptText, parseAttempts, roundSummary } from "./cube-data.mjs";
+import { athleteNames, emptyArchive, events, formats, httpsLink, isMeetingDate, makeBackup, meetingKey, mergeArchive, parseBackup, personalBests, readArchive, recordsCsv } from "./record-data.mjs";
 import { useLocalValue } from "./Timer.jsx";
 
-const events = ["三阶", "二阶", "四阶", "五阶", "六阶", "七阶", "三阶单手", "三阶盲拧", "四阶盲拧", "五阶盲拧", "魔表", "五魔方", "金字塔", "斜转", "Square-1", "其他计时项目"];
-const formats = { Ao5: "五次平均", Mo3: "三次平均", Best: "取单次最佳" };
-// Keep the storage keys stable so existing results stay with each athlete.
-const athleteNames = {
-  A: { zh: "魏微深", en: "Wei Weishen" },
-  B: { zh: "魏微明", en: "Wei Weiming" },
-};
 function groupBy(data, field) {
   const groups = new Map();
   for (const item of data) {
@@ -19,27 +13,189 @@ function groupBy(data, field) {
   return groups;
 }
 
-export function Records() {
-  const [athlete, select] = useState("A");
-  const [records, setRecords, saved] = useLocalValue("competition", []);
+function download(name, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function Backup({ archive, updateArchive }) {
+  const input = useRef(null);
+  const [candidate, setCandidate] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  async function openFile(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setCandidate(null);
+    setNotice("");
+    setError("");
+    try {
+      if (file.size > 2_000_000) throw new Error("请选择 2 MB 以内的备份。");
+      setCandidate(parseBackup(await file.text()));
+    } catch (err) {
+      setError(err instanceof SyntaxError ? "无法读取这个 JSON 文件。" : err.message);
+    }
+  }
+  const merged = candidate && mergeArchive(archive, candidate);
+  const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format();
+  return <details className="panel feature-panel">
+    <summary>备份与恢复</summary>
+    <p className="muted">JSON 可恢复成绩和奖状索引。CSV 用于查看成绩。</p>
+    <div className="row">
+      <button className="button" onClick={() => download(`魔方参赛备份-${date}.json`, JSON.stringify(makeBackup(archive), null, 2), "application/json")}>导出 JSON</button>
+      <button className="button" onClick={() => download(`魔方参赛成绩-${date}.csv`, recordsCsv(archive.records), "text/csv;charset=utf-8")}>导出 CSV</button>
+      <button className="button" onClick={() => input.current.click()}>导入 JSON</button>
+      <input hidden ref={input} type="file" accept=".json,application/json" onChange={openFile} aria-label="选择备份文件" />
+    </div>
+    {merged && <div className="stack">
+      <p>将添加 {merged.records.length - archive.records.length} 条成绩、{merged.awards.length - archive.awards.length} 张奖状索引。重复项保留现有记录。</p>
+      <div className="row">
+        <button className="button primary" onClick={() => {
+          updateArchive((current) => mergeArchive(readArchive(current), candidate));
+          setCandidate(null);
+          setNotice("已合并到此浏览器。");
+        }}>确认合并</button>
+        <button className="button" onClick={() => setCandidate(null)}>取消</button>
+      </div>
+    </div>}
+    {error && <p className="error" role="alert">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+  </details>;
+}
+
+function PersonalBests({ records }) {
+  const results = personalBests(records);
+  return <details className="panel feature-panel" open>
+    <summary>个人最佳</summary>
+    {!results.size && <p className="muted">录入正式比赛成绩后显示。</p>}
+    {results.size > 0 && <div className="feature-grid">
+      {[...results].map(([event, stats]) => <article className="summary-card" key={event}>
+        <h3>{event}</h3>
+        <p>最佳单次 <strong>{stats.best?.text ?? "—"}</strong></p>
+        {Object.entries(stats.averages).map(([format, avg]) => <p key={format}>{formats[format]}最佳 <strong>{avg.text}</strong></p>)}
+        <details className="recent"><summary>近期轮次</summary>
+          <ul>{stats.recent.map(({ record, bestText, avgText }) => <li key={record.id}>
+            {record.date ? <time dateTime={record.date}>{record.date}</time> : "日期待补"} · {record.competition} · {record.round} · {bestText}{avgText && ` / ${avgText}`}
+          </li>)}</ul>
+        </details>
+      </article>)}
+    </div>}
+  </details>;
+}
+
+function Awards({ meeting, rounds, awards, saveAward, removeAward }) {
   const [form, setForm] = useState(null);
   const [error, setError] = useState("");
-  const empty = { competition: "", date: "", event: "三阶", round: "第一轮", format: "Ao5", attempts: "" };
+  const eventOptions = [...new Set([...rounds.map((r) => r.event), ...awards.map((award) => award.event).filter(Boolean)])];
+  function submit(e) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const title = data.get("title").trim();
+    const filename = data.get("filename").trim();
+    try {
+      if (!title || !filename) throw new Error("请填写奖项和原件文件名。");
+      const url = httpsLink(data.get("url"));
+      saveAward({ ...meeting, id: form.id ?? crypto.randomUUID(), title, filename, url, event: data.get("event") });
+      setForm(null);
+      setError("");
+    } catch (err) { setError(err.message); }
+  }
+  return <details className="award-list">
+    <summary>奖状 · {awards.length}</summary>
+    <ul>{awards.map((award) => <li key={award.id}>
+      <strong>{award.title}</strong>{award.event && ` · ${award.event}`}
+      <p className="muted">{award.filename}</p>
+      <div className="row">
+        {award.url && <a className="button" href={award.url} target="_blank" rel="noreferrer">查看原件</a>}
+        <button className="button" onClick={() => { setForm(award); setError(""); }}>编辑奖状</button>
+      </div>
+    </li>)}</ul>
+    {!form && <button className="button" onClick={() => { setForm({ event: "", title: "", filename: "", url: "" }); setError(""); }}>登记奖状</button>}
+    {form && <form key={form.id ?? "new"} className="form-grid" aria-label="奖状登记" onSubmit={submit}>
+      <label className="field">奖项<input className="input" name="title" required maxLength={80} defaultValue={form.title} /></label>
+      <label className="field">项目<select className="input" name="event" defaultValue={form.event}>
+        <option value="">整场比赛</option>{eventOptions.map((event) => <option key={event}>{event}</option>)}
+      </select></label>
+      <label className="field wide">原件文件名<input className="input" name="filename" required maxLength={180} defaultValue={form.filename} /></label>
+      <label className="field wide">私有文件链接（选填）<input className="input" name="url" type="url" maxLength={2048} defaultValue={form.url} /></label>
+      <p className="muted wide">原件存在家庭私有文件夹。JSON 备份包含这里填写的文件名和链接。</p>
+      <div className="row wide">
+        <button className="button primary" type="submit">保存奖状索引</button>
+        <button className="button" type="button" onClick={() => { setForm(null); setError(""); }}>取消</button>
+        {form.id && <button className="button" type="button" onClick={() => {
+          if (window.confirm("移除这张奖状的索引？")) { removeAward(form.id); setForm(null); setError(""); }
+        }}>移除索引</button>}
+      </div>
+      {error && <p className="error wide" role="alert">{error}</p>}
+    </form>}
+  </details>;
+}
+
+export function Records() {
+  const [athlete, select] = useState("A");
+  const [stored, updateArchive, saved] = useLocalValue("competition", emptyArchive);
+  const archive = readArchive(stored);
+  const { records, awards } = archive;
+  const [form, setForm] = useState(null);
+  const [error, setError] = useState("");
+  const empty = { competition: "", date: "", event: "三阶", round: "第一轮", format: "Ao5", attempts: "", official: "" };
   const visible = records.filter((r) => r.athlete === athlete).sort((a, b) => b.date.localeCompare(a.date));
-  const grouped = groupBy(visible, (r) => `${r.date}\n${r.competition}`);
+  const visibleAwards = awards.filter((r) => r.athlete === athlete);
+  const meetings = new Map([...visible, ...visibleAwards].map(({ athlete, date, competition }) =>
+    [meetingKey({ athlete, date, competition }), { athlete, date, competition }]));
+  const grouped = groupBy(visible, meetingKey);
+  const groupedAwards = groupBy(visibleAwards, meetingKey);
+
+  function saveAward(award) {
+    updateArchive((stored) => {
+      const archive = readArchive(stored);
+      const existing = archive.awards.some((entry) => entry.id === award.id);
+      return { ...archive, awards: existing ? archive.awards.map((entry) => entry.id === award.id ? award : entry) : [...archive.awards, award] };
+    });
+  }
+  function removeAward(id) {
+    updateArchive((stored) => {
+      const archive = readArchive(stored);
+      return { ...archive, awards: archive.awards.filter((award) => award.id !== id) };
+    });
+  }
+  function removeRecord(id) {
+    updateArchive((stored) => {
+      const archive = readArchive(stored);
+      return { ...archive, records: archive.records.filter((record) => record.id !== id) };
+    });
+  }
 
   function submit(e) {
     e.preventDefault();
     try {
       const competition = form.competition.trim();
       const round = form.round.trim();
+      const date = new FormData(e.currentTarget).get("date");
       if (!competition || !round) throw new Error("请填写比赛和轮次。");
+      if (!isMeetingDate(date)) throw new Error("请选择有效的比赛日期。");
       const attempts = parseAttempts(form.attempts);
       if (form.format === "Mo3" && attempts.length > 3) throw new Error("三次平均最多录入三次。");
-      if (visible.some((r) => r.id !== form.id && r.competition === competition && r.date === form.date
+      if (visible.some((r) => r.id !== form.id && r.competition === competition && r.date === date
         && r.event === form.event && r.round === round)) throw new Error("已有同一轮记录，请编辑原记录。");
-      const record = { ...form, athlete, id: form.id ?? crypto.randomUUID(), attempts, competition, round };
-      setRecords((list) => [...list.filter((x) => x.id !== record.id), record]);
+      const official = httpsLink(form.official ?? "");
+      const record = { ...form, athlete, id: form.id ?? crypto.randomUUID(), attempts, competition, date, round, official };
+      updateArchive((stored) => {
+        const archive = readArchive(stored);
+        const prior = archive.records.find((r) => r.id === record.id);
+        const records = [...archive.records.filter((r) => r.id !== record.id), record];
+        const wasLastRound = prior && !records.some((r) => meetingKey(r) === meetingKey(prior));
+        const awards = wasLastRound ? archive.awards.map((award) => meetingKey(award) === meetingKey(prior)
+          ? { ...award, date: record.date, competition: record.competition } : award) : archive.awards;
+        return { records, awards };
+      });
       setForm(null);
       setError("");
     } catch (err) { setError(err.message); }
@@ -60,9 +216,9 @@ export function Records() {
       </button>)}
     </div>
     {!saved && <p className="error" role="alert">本浏览器无法保存，关闭页面后记录会丢失。</p>}
-    {form && <form className="panel form-grid" onSubmit={submit} aria-label="轮次成绩录入">
+    {form && <form key={form.id ?? "new"} className="panel form-grid" onSubmit={submit} aria-label="轮次成绩录入">
       <label className="field">比赛<input className="input" value={form.competition} maxLength={80} required onChange={(e) => update("competition", e.target.value)} /></label>
-      <label className="field">日期<input className="input" type="date" value={form.date} required onChange={(e) => update("date", e.target.value)} /></label>
+      <label className="field">日期<input className="input" type="date" name="date" defaultValue={form.date} required /></label>
       <label className="field">项目<select className="input" value={form.event} onChange={(e) => update("event", e.target.value)}>{events.map((event) => <option key={event}>{event}</option>)}</select></label>
       <label className="field">轮次<input className="input" value={form.round} maxLength={32} required onChange={(e) => update("round", e.target.value)} /></label>
       <label className="field wide">赛制<select className="input" value={form.format} onChange={(e) => update("format", e.target.value)}>
@@ -70,19 +226,26 @@ export function Records() {
       </select></label>
       <label className="field wide">按出场顺序填成绩<input className="input" value={form.attempts} maxLength={100} required
         placeholder="15.42，14.88，DNF，16.01，15.09+2" onChange={(e) => update("attempts", e.target.value)} /></label>
+      <label className="field wide">官方成绩链接（选填）<input className="input" type="url" maxLength={2048}
+        value={form.official ?? ""} onChange={(e) => update("official", e.target.value)} /></label>
       <div className="row wide">
         <button className="button primary" type="submit">保存成绩</button>
         <button className="button" type="button" onClick={() => { setForm(null); setError(""); }}>取消</button>
         {form.id && <button className="button error" type="button" onClick={() => {
-          if (window.confirm("删除这轮成绩？")) { setRecords((list) => list.filter((r) => r.id !== form.id)); setForm(null); }
+          if (window.confirm("删除这轮成绩？")) { removeRecord(form.id); setForm(null); }
         }}>删除这轮</button>}
       </div>
       {error && <p className="error wide" role="alert">{error}</p>}
     </form>}
     <section className="records" aria-label={`${athleteNames[athlete].zh}的参赛记录`}>
-      {visible.length === 0 && <div className="panel muted">还没有参赛记录。</div>}
-      {[...grouped].map(([key, rounds]) => <article className="panel record-group" key={key}>
-        <div className="record-title"><h2>{rounds[0].competition}</h2><time dateTime={rounds[0].date}>{rounds[0].date}</time></div>
+      <PersonalBests records={visible} />
+      {meetings.size === 0 && <div className="panel muted">还没有参赛记录。</div>}
+      {[...meetings].sort(([, a], [, b]) => b.date.localeCompare(a.date)).map(([key, meeting]) => {
+        const rounds = grouped.get(key) ?? [];
+        const links = [...new Set(rounds.map((round) => round.official).filter(Boolean))];
+        return <article className="panel record-group" key={key}>
+        <div className="record-title"><h2>{meeting.competition}</h2>{meeting.date ? <time dateTime={meeting.date}>{meeting.date}</time> : <span className="muted">日期待补</span>}</div>
+        {!!links.length && <div className="row official-links">{links.map((link, index) => <a href={link} key={link} target="_blank" rel="noreferrer">官方成绩{links.length > 1 && ` ${index + 1}`}</a>)}</div>}
         {[...groupBy(rounds, (r) => r.event)].map(([event, eventRounds]) => <section className="record-event" key={event}>
           <h3>{event}</h3>
           {eventRounds.map((r) => {
@@ -95,7 +258,9 @@ export function Records() {
             </div>;
           })}
         </section>)}
-      </article>)}
+        <Awards meeting={meeting} rounds={rounds} awards={groupedAwards.get(key) ?? []} saveAward={saveAward} removeAward={removeAward} />
+      </article>; })}
+      <Backup archive={archive} updateArchive={updateArchive} />
     </section>
   </>;
 }
