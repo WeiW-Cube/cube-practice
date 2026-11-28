@@ -4,6 +4,8 @@ import { useLocalValue } from "./Timer.jsx";
 
 const events = ["三阶", "二阶", "四阶", "五阶", "六阶", "七阶", "三阶单手", "三阶盲拧", "四阶盲拧", "五阶盲拧", "魔表", "五魔方", "金字塔", "斜转", "Square-1", "其他计时项目"];
 const formats = { Ao5: "五次平均", Mo3: "三次平均", Best: "取单次最佳" };
+// Keep the storage keys stable so existing results stay with each athlete.
+const athleteNames = { A: "魏微深", B: "魏微明" };
 function groupBy(data, field) {
   const groups = new Map();
   for (const item of data) {
@@ -49,8 +51,8 @@ export function Records() {
       <button className="button primary" onClick={() => { setForm(empty); setError(""); }}>记一场</button>
     </div>
     <div className="row filters" role="group" aria-label="选择运动员">
-      {["A", "B"].map((key) => <button className="pill" key={key} aria-pressed={athlete === key}
-        onClick={() => choose(key)}>运动员 {key}</button>)}
+      {Object.entries(athleteNames).map(([key, name]) => <button className="pill" key={key} aria-pressed={athlete === key}
+        onClick={() => choose(key)}>{name}</button>)}
     </div>
     {!saved && <p className="error" role="alert">本浏览器无法保存，关闭页面后记录会丢失。</p>}
     {form && <form className="panel form-grid" onSubmit={submit} aria-label="轮次成绩录入">
@@ -72,7 +74,7 @@ export function Records() {
       </div>
       {error && <p className="error wide" role="alert">{error}</p>}
     </form>}
-    <section className="records" aria-label={`运动员 ${athlete} 的参赛记录`}>
+    <section className="records" aria-label={`${athleteNames[athlete]}的参赛记录`}>
       {visible.length === 0 && <div className="panel muted">还没有参赛记录。</div>}
       {[...grouped].map(([key, rounds]) => <article className="panel record-group" key={key}>
         <div className="record-title"><h2>{rounds[0].competition}</h2><time dateTime={rounds[0].date}>{rounds[0].date}</time></div>

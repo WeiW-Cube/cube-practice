@@ -28,7 +28,7 @@ export default function Workbench({ route }) {
     setFavorites((prior) => prior.includes(id) ? prior.filter((val) => val !== id) : [...prior, id]);
   }
 
-  return <div className="workbench">
+  return <div className={view === "records" ? "workbench workbench-records" : "workbench"}>
     <header className="topbar wrap">
       <a className="wordmark" href="#/" aria-label="魔方练习室，回首页">魔方练习室</a>
       <nav className="tools-nav" aria-label="练习工具">
