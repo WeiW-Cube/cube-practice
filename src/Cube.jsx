@@ -45,8 +45,10 @@ export function CubePlayer({ algorithm = "", free = false }) {
   const active = useRef(null);
   const [notice, setNotice] = useState("");
   const [mode, setMode] = useState("3D");
+  const [loading, setLoading] = useState("loading");
 
   useEffect(() => {
+    setLoading("loading");
     const player = makePlayer({
       alg: algorithm, visualization: mode,
       experimentalSetupAnchor: free ? "start" : "end",
@@ -55,7 +57,16 @@ export function CubePlayer({ algorithm = "", free = false }) {
     active.current = player;
     const target = host.current;
     target.append(player);
+    let cancelled = false;
+    const timeout = mode === "3D" ? window.setTimeout(() => setLoading("slow"), 8000) : null;
+    if (mode === "3D") player.experimentalCurrentVantages()
+      .then((views) => Promise.all(Array.from(views, (view) => view.canvasInfo())))
+      .then((canvases) => {
+        if (canvases.length && !cancelled) { window.clearTimeout(timeout); setLoading("ready"); }
+      }).catch(() => { if (!cancelled) { window.clearTimeout(timeout); setLoading("slow"); } });
     return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
       player.pause();
       player.remove();
       active.current = null;
@@ -75,7 +86,9 @@ export function CubePlayer({ algorithm = "", free = false }) {
     <>
       <div className="cube-stage">
         <div ref={host} aria-label="魔方演示" />
-        <p>{mode === "3D" ? "拖动魔方查看角度" : "展开图"}</p>
+        <p role="status">{mode === "2D" ? "展开图"
+          : loading === "ready" ? "拖动魔方查看角度"
+            : loading === "slow" ? "加载较慢，可以先看展开图。" : "正在加载魔方…"}</p>
       </div>
       <div className="panel stack">
         <div>

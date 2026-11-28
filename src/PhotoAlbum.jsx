@@ -48,9 +48,9 @@ export function FlipBook({ photos }) {
       </figure>
     </div>
     <div className="book-controls">
-      <button className="button" type="button" aria-label="上一页" disabled={pageIndex === 0} onClick={() => flip(-1)}>←</button>
+      <button className="button" type="button" disabled={pageIndex === 0} onClick={() => flip(-1)}>上一页</button>
       <span aria-live="polite" className="book-counter">{pageIndex + 1} / {photos.length}</span>
-      <button className="button" type="button" aria-label="下一页" disabled={pageIndex >= photos.length - 1} onClick={() => flip(1)}>→</button>
+      <button className="button" type="button" disabled={pageIndex >= photos.length - 1} onClick={() => flip(1)}>下一页</button>
     </div>
   </div>;
 }

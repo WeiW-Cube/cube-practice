@@ -1,11 +1,24 @@
-import React, { useRef, useState } from "react";
-import { attemptText, parseAttempts, roundSummary } from "./cube-data.mjs";
+import React, { useEffect, useRef, useState } from "react";
+import { attemptText, parseAttempts, roundSummary, timeText } from "./cube-data.mjs";
 import { albumKey, athleteNames, averageFormat, emptyArchive, events, formats, httpsLink, isMeetingDate, makeBackup, maxAttempts, meetingKey, mergeArchive, parseBackup, personalBests, readArchive, recordsCsv } from "./record-data.mjs";
 import { PhotoAlbum } from "./PhotoAlbum.jsx";
 import { useLocalValue } from "./Timer.jsx";
 import published from "./data/published-results.json";
 
 const pendingMarks = new Set(published.pendingMarkIds);
+const noSync = { records: [], notices: [] };
+const scoreText = (value) => value === -1 ? "DNF" : value === -2 ? "DNS" : value > 0 ? timeText(value) : "—";
+const noticeDate = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "numeric", day: "numeric" });
+
+function syncSummary(row) {
+  if (!row) return "该轮未列入正式成绩";
+  return [
+    row.attempts.map(attemptText).join("、"),
+    `单次 ${scoreText(row.best)}${row.singleMark ? ` ${row.singleMark}` : ""}`,
+    ...(row.average ? [`平均 ${scoreText(row.average)}${row.averageMark ? ` ${row.averageMark}` : ""}`] : []),
+    ...(row.position ? [`第 ${row.position} 名`] : []),
+  ].join("；");
+}
 
 function groupBy(data, field) {
   const groups = new Map();
@@ -76,7 +89,7 @@ function Backup({ archive, updateArchive }) {
 
 function PersonalBests({ records }) {
   const results = personalBests(records);
-  return <details className="panel feature-panel" open>
+  return <details className="panel feature-panel">
     <summary>个人最佳</summary>
     {!results.size && <p className="muted">录入正式比赛成绩后显示。</p>}
     {results.size > 0 && <div className="feature-grid">
@@ -145,15 +158,32 @@ function Awards({ meeting, rounds, awards, saveAward, removeAward }) {
 export function Records() {
   const [athlete, select] = useState("A");
   const [showPublic, setShowPublic] = useState(true);
+  const [synced, setSynced] = useState(noSync);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function refresh() {
+      try {
+        const response = await fetch(`${import.meta.env.BASE_URL}wca-results.json`, { cache: "no-cache", signal: controller.signal });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.version === 1 && Array.isArray(data.records) && Array.isArray(data.notices)) setSynced(data);
+      } catch { /* The existing public archive remains available offline. */ }
+    }
+    refresh();
+    const interval = window.setInterval(refresh, 5 * 60 * 1000);
+    return () => { controller.abort(); window.clearInterval(interval); };
+  }, []);
   const [stored, updateArchive, saved] = useLocalValue("competition", emptyArchive);
   const archive = readArchive(stored);
   const { awards } = archive;
-  const results = showPublic ? published : archive;
+  const results = showPublic ? { ...published, records: [...synced.records, ...published.records] } : archive;
+  const notices = showPublic ? synced.notices.filter((n) => n.athlete === athlete) : [];
   const [form, setForm] = useState(null);
   const [dateForm, setDateForm] = useState(false);
   const [error, setError] = useState("");
   const empty = { competition: "", date: "", event: "三阶", round: "第一轮", format: "Ao5", attempts: "", official: "" };
   const visible = results.records.filter((r) => r.athlete === athlete).sort((a, b) => b.date.localeCompare(a.date));
+  const confirmed = visible.filter((r) => r.state !== "live");
   const visibleAwards = awards.filter((r) => r.athlete === athlete);
   const dateEntries = (results.meetings ?? []).filter((r) => r.athlete === athlete);
   const meetings = new Map([...visible, ...(showPublic ? [] : visibleAwards), ...dateEntries].map((entry) => {
@@ -286,6 +316,14 @@ export function Records() {
       {error && <p className="error wide" role="alert">{error}</p>}
     </form>}
     <section className="records" aria-label={`${athleteNames[athlete].zh}的${showPublic ? "官方成绩" : "个人记录"}`}>
+      {notices.length > 0 && <details className="panel feature-panel result-updates">
+        <summary>WCA 成绩变更（{notices.length}）</summary>
+        <ul>{notices.map((n, i) => <li key={`${n.id}-${n.at}-${i}`}>
+          <strong>{n.competition} {n.event} {n.round}</strong> <time dateTime={n.at}>{noticeDate.format(new Date(n.at))}</time>
+          <p>原：{syncSummary(n.before)}</p>
+          <p>现：{syncSummary(n.after)}</p>
+        </li>)}</ul>
+      </details>}
       {!!meetings.size && <details className="panel feature-panel timeline">
         <summary>参赛时间线 · {meetings.size} 场</summary>
         <ol>{[...meetings.entries()].sort(([, a], [, b]) => b.date.localeCompare(a.date)).map(([key, meeting]) =>
@@ -293,7 +331,7 @@ export function Records() {
             {meeting.endDate && meeting.endDate !== meeting.date && <> 至 <time dateTime={meeting.endDate}>{meeting.endDate}</time></>}
             <span>{meeting.competition}</span></li>)}</ol>
       </details>}
-      <PersonalBests records={visible} />
+      <PersonalBests key={`${athlete}-${showPublic}`} records={confirmed} />
       {meetings.size === 0 && <div className="panel muted">还没有参赛记录。</div>}
       {[...meetings].sort(([, a], [, b]) => b.date.localeCompare(a.date)).map(([key, meeting]) => {
         const rounds = grouped.get(key) ?? [];
@@ -310,15 +348,19 @@ export function Records() {
         {[...groupBy(rounds, (r) => r.event)].map(([event, eventRounds]) => <section className="record-event" key={event}>
           <h3>{event}</h3>
           {eventRounds.map((r) => {
-            const { bestText, avgText } = roundSummary(r.attempts, r.format);
+            const { bestText, avgText } = r.state
+              ? { bestText: scoreText(r.best), avgText: r.average ? scoreText(r.average) : null }
+              : roundSummary(r.attempts, r.format);
             return <div className="record-round" key={r.id}>
-              <div className="record-title"><strong>{r.round} · {formats[r.format]}</strong>
+              <div className="record-title"><span><strong>{r.round}</strong> <small>{formats[r.format]}</small>
+                {r.state === "live" && <span className="provisional">直播临时</span>}</span>
                 {!showPublic && <button className="button" type="button" onClick={() => edit(r)}>编辑本轮</button>}</div>
               <ol className="attempts" aria-label="各次成绩">{r.attempts.map((attempt, i) => <li key={i}>{attemptText(attempt)}</li>)}</ol>
-              <p className="muted">单次最佳 {bestText}{r.singleMark && <sup className="record-mark">{r.singleMark}</sup>}
-                {averageFormat(r.format) && <> · 平均 {avgText ?? "待补齐"}{r.averageMark && <sup className="record-mark">{r.averageMark}</sup>}</>}
-                {r.matchScore && ` · 比分 ${r.matchScore}`}
-                {showPublic && pendingMarks.has(r.id) && " · 上标待核"}</p>
+              <p className="muted result-stats"><span>单次最佳 {bestText}{r.singleMark && <sup className="record-mark">{r.singleMark}</sup>}</span>
+                {averageFormat(r.format) && <span>平均 {avgText ?? "待补齐"}{r.averageMark && <sup className="record-mark">{r.averageMark}</sup>}</span>}
+                {r.position && <span>第 {r.position} 名</span>}
+                {r.matchScore && <span>比分 {r.matchScore}</span>}
+                {showPublic && pendingMarks.has(r.id) && <span>上标待核</span>}</p>
             </div>;
           })}
         </section>)}

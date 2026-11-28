@@ -19,17 +19,20 @@
   --line: #d4dfd7;
   --green: #14352c;
   --subtle: #4d625b;
+  --disabled-fill: #e9eff8;
+  --disabled-ink: #51617a;
 }
 
 * { box-sizing: border-box; }
+html, body { overflow-x: clip; }
 body { margin: 0; min-width: 280px; }
 html:has(.cover-page) { scrollbar-width: none; }
 button, input, select, textarea { font: inherit; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
-button:disabled { cursor: default; opacity: .5; }
+button:disabled { color: var(--disabled-ink); background: var(--disabled-fill); cursor: not-allowed; }
 a { color: inherit; }
-button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
