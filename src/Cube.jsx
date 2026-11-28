@@ -59,14 +59,29 @@ export function CubePlayer({ algorithm = "", free = false }) {
     target.append(player);
     let cancelled = false;
     const timeout = mode === "3D" ? window.setTimeout(() => setLoading("slow"), 8000) : null;
-    if (mode === "3D") player.experimentalCurrentVantages()
-      .then((views) => Promise.all(Array.from(views, (view) => view.canvasInfo())))
-      .then((canvases) => {
-        if (canvases.length && !cancelled) { window.clearTimeout(timeout); setLoading("ready"); }
-      }).catch(() => { if (!cancelled) { window.clearTimeout(timeout); setLoading("slow"); } });
+    let retry;
+    let checks = 0;
+    async function checkCanvases() {
+      if (cancelled) return;
+      try {
+        const canvases = await player.experimentalCurrentCanvases();
+        if (cancelled) return;
+        if (canvases.some((canvas) => canvas.isConnected && canvas.width > 0 && canvas.height > 0)) {
+          window.clearTimeout(timeout);
+          setLoading("ready");
+        } else if (++checks < 160) {
+          // The library initially returns an empty list while creating its 3D scene.
+          retry = window.setTimeout(checkCanvases, 250);
+        }
+      } catch {
+        if (!cancelled) { window.clearTimeout(timeout); setLoading("slow"); }
+      }
+    }
+    if (mode === "3D") retry = window.setTimeout(checkCanvases, 250);
     return () => {
       cancelled = true;
       window.clearTimeout(timeout);
+      window.clearTimeout(retry);
       player.pause();
       player.remove();
       active.current = null;
