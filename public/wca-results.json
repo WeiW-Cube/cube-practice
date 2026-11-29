@@ -86,6 +86,48 @@
       "averageMark": ""
     },
     {
+      "id": "wcas-A-NanchangWinter2026-333-r3",
+      "athlete": "A",
+      "date": "2026-11-29",
+      "endDate": "2026-11-29",
+      "competition": "2026WCA南昌冬季魔方赛",
+      "event": "三阶",
+      "round": "决赛",
+      "format": "Ao5",
+      "official": "https://cubing.com/competition/Nanchang-Winter-2026/live",
+      "source": "WCA 赛事直播",
+      "state": "live",
+      "competitionId": "NanchangWinter2026",
+      "roundNumber": 3,
+      "best": 664,
+      "average": 852,
+      "position": 18,
+      "attempts": [
+        {
+          "status": "OK",
+          "centis": 747
+        },
+        {
+          "status": "OK",
+          "centis": 778
+        },
+        {
+          "status": "OK",
+          "centis": 664
+        },
+        {
+          "status": "OK",
+          "centis": 1128
+        },
+        {
+          "status": "OK",
+          "centis": 1031
+        }
+      ],
+      "singleMark": "",
+      "averageMark": ""
+    },
+    {
       "id": "wcas-A-NanchangWinter2026-222-r1",
       "athlete": "A",
       "date": "2026-11-29",
@@ -164,6 +206,48 @@
         {
           "status": "OK",
           "centis": 253
+        }
+      ],
+      "singleMark": "",
+      "averageMark": ""
+    },
+    {
+      "id": "wcas-A-NanchangWinter2026-222-r3",
+      "athlete": "A",
+      "date": "2026-11-29",
+      "endDate": "2026-11-29",
+      "competition": "2026WCA南昌冬季魔方赛",
+      "event": "二阶",
+      "round": "决赛",
+      "format": "Ao5",
+      "official": "https://cubing.com/competition/Nanchang-Winter-2026/live",
+      "source": "WCA 赛事直播",
+      "state": "live",
+      "competitionId": "NanchangWinter2026",
+      "roundNumber": 3,
+      "best": 307,
+      "average": 412,
+      "position": 13,
+      "attempts": [
+        {
+          "status": "OK",
+          "centis": 321
+        },
+        {
+          "status": "OK",
+          "centis": 500
+        },
+        {
+          "status": "OK",
+          "centis": 307
+        },
+        {
+          "status": "OK",
+          "centis": 605
+        },
+        {
+          "status": "OK",
+          "centis": 415
         }
       ],
       "singleMark": "",
