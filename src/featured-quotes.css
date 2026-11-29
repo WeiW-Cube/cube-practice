@@ -138,3 +138,11 @@
   font-size: clamp(.875rem, 1.25vw, 1.125rem);
   font-weight: 500;
 }
+
+@media (hover: none) and (pointer: coarse) {
+  html:has(.mixed-covers) { scroll-snap-type: y mandatory; }
+  .mixed-covers > .quote-screen {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}
