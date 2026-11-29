@@ -44,6 +44,10 @@ export function Cover() {
   return (
     <main className="cover-page">
       <section className="quote-screen cover" id="cover" aria-label="每日一句">
+        <nav className="cover-quote-nav" aria-label="名言导航">
+          <a href="#/quotes/daily">每日名言</a>
+          <a href="#/quotes">语录库</a>
+        </nav>
         <Quote quote={today} as="h1" />
         <a className="screen-link" href="#/formulas">进入</a>
       </section>
