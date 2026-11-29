@@ -128,6 +128,36 @@
       "averageMark": ""
     },
     {
+      "id": "wcas-A-NanchangWinter2026-clock-r1",
+      "athlete": "A",
+      "date": "2026-11-29",
+      "endDate": "2026-11-29",
+      "competition": "2026WCA南昌冬季魔方赛",
+      "event": "魔表",
+      "round": "第一轮",
+      "format": "Ao5",
+      "official": "https://cubing.com/competition/Nanchang-Winter-2026/live",
+      "source": "WCA 赛事直播",
+      "state": "live",
+      "competitionId": "NanchangWinter2026",
+      "roundNumber": 1,
+      "best": 1664,
+      "average": 0,
+      "position": 43,
+      "attempts": [
+        {
+          "status": "OK",
+          "centis": 1664
+        },
+        {
+          "status": "OK",
+          "centis": 1961
+        }
+      ],
+      "singleMark": "",
+      "averageMark": ""
+    },
+    {
       "id": "wcas-B-NanchangWinter2026-333-r1",
       "athlete": "B",
       "date": "2026-11-29",
@@ -164,6 +194,36 @@
         {
           "status": "OK",
           "centis": 4791
+        }
+      ],
+      "singleMark": "",
+      "averageMark": ""
+    },
+    {
+      "id": "wcas-B-NanchangWinter2026-clock-r1",
+      "athlete": "B",
+      "date": "2026-11-29",
+      "endDate": "2026-11-29",
+      "competition": "2026WCA南昌冬季魔方赛",
+      "event": "魔表",
+      "round": "第一轮",
+      "format": "Ao5",
+      "official": "https://cubing.com/competition/Nanchang-Winter-2026/live",
+      "source": "WCA 赛事直播",
+      "state": "live",
+      "competitionId": "NanchangWinter2026",
+      "roundNumber": 1,
+      "best": 2025,
+      "average": 0,
+      "position": 46,
+      "attempts": [
+        {
+          "status": "OK",
+          "centis": 2926
+        },
+        {
+          "status": "OK",
+          "centis": 2025
         }
       ],
       "singleMark": "",
