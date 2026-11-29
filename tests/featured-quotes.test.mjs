@@ -1,6 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { featuredQuoteForDay, featuredQuotes, featuredQuoteById, quoteHref, resolveFeaturedRoute } from '../src/featured-quotes.mjs';
+import { coverSequenceForDay, featuredQuoteForDay, featuredQuotes, featuredQuoteById, quoteHref, resolveFeaturedRoute } from '../src/featured-quotes.mjs';
+
+import { quoteIndex, quotes } from '../src/quotes.mjs';
 
 const routeFor = path => path.slice(2).split('/');
 
@@ -42,4 +44,17 @@ test('daily rotation follows Shanghai midnight, stays stable within a day, and s
   assert.equal(new Set(items).size, 21);
   assert.ok(items.every(q => q.category !== 'extra'));
   assert.equal(featuredQuoteForDay(new Date(anchor + 21 * 86400000)), items[0]);
+});
+
+
+test('the homepage starts with the daily saying and interleaves all 56 covers', () => {
+  const date = new Date('2026-11-29T12:00:00Z');
+  const covers = coverSequenceForDay(date);
+  assert.equal(covers.length, 56);
+  assert.deepEqual(covers.slice(0, 3).map(cover => cover.kind), ['featured', 'short', 'featured']);
+  assert.equal(covers[0].quote, featuredQuoteForDay(date));
+  assert.equal(covers[1].quote, quotes[quoteIndex(date)]);
+  assert.equal(new Set(covers.map(cover => cover.quote)).size, 56);
+  assert.ok(covers.every(({ quote }) => quote.category !== 'extra'));
+  assert.ok(covers.every(({ kind }, i) => kind === 'featured' || i < 2 || covers[i-1].kind !== 'short' || covers[i-2].kind !== 'short'));
 });

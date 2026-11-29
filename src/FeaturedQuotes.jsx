@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { featuredQuoteForDay, featuredQuotes, quoteCategories, quoteHref } from './featured-quotes.mjs';
-import { msUntilQuoteDay } from './quotes.mjs';
+import React, { useEffect, useRef } from 'react';
+import { featuredQuotes, quoteCategories, quoteHref } from './featured-quotes.mjs';
 import './featured-quotes.css';
 
 const total = featuredQuotes.length;
@@ -24,13 +23,13 @@ function QuoteFooter({ quote }) {
   </footer>;
 }
 
-function QuoteCover({ quote, daily = false }) {
-  const Heading = RouteHeading;
-  return <section className="quote-screen editorial-screen editorial-cover" id="cover" aria-label={daily ? '每日名言' : '语录封面'}>
-    <header className="editorial-header">
-      <span>{daily ? '每日名言' : quoteCategories[quote.category]}</span>
+export function QuoteCover({ quote, inFeed = false, first = false, palette = "" }) {
+  const Heading = inFeed ? (first ? "h1" : "h2") : RouteHeading;
+  return <section className={`quote-screen editorial-screen editorial-cover ${palette}`} id={first ? "cover" : undefined}>
+    {!inFeed && <header className="editorial-header">
+      <a href="#/">魔方练习室</a>
       <a href="#/quotes">语录库 <span aria-hidden="true">↗</span></a>
-    </header>
+    </header>}
     <div className="editorial-content">
       <Heading className="quote-zh editorial-quote">
         <a className="editorial-quote-link" href={quoteHref(quote, 'meaning')} aria-label={`${quote.lines.join('')} 查看出处与解读`} data-lines={quote.lines.length}>
@@ -45,16 +44,18 @@ function QuoteCover({ quote, daily = false }) {
         <a className="editorial-read" href={quoteHref(quote, 'meaning')}>出处与解读<span aria-hidden="true"> ↗</span></a>
       </p>
     </div>
-    <QuoteFooter quote={quote} />
+    {inFeed ? <footer className="editorial-footer">
+      <span>{first ? "下滑看下一句 ↓" : null}</span>
+      <a href="#/formulas" className="editorial-enter">进入</a>
+    </footer> : <QuoteFooter quote={quote} />}
   </section>;
 }
 
-function QuoteCatalogue({ embedded = false }) {
-  const Heading = embedded ? 'h2' : RouteHeading;
+function QuoteCatalogue() {
   return <section className="quote-screen editorial-screen palette-0 editorial-catalogue" id="quote-library" aria-labelledby="catalogue-title">
-    <header className="editorial-header"><a href="#/">魔方练习室</a><a href="#/quotes/daily">每日名言<span aria-hidden="true"> ↗</span></a></header>
+    <header className="editorial-header"><a href="#/">魔方练习室</a><a href="#/">回封面<span aria-hidden="true"> ↗</span></a></header>
     <div className="editorial-content catalogue-content">
-      <Heading className="editorial-detail-title" id="catalogue-title">语录库</Heading>
+      <RouteHeading className="editorial-detail-title" id="catalogue-title">语录库</RouteHeading>
       <p className="catalogue-subtitle">21 条名言 · 1 条赛场精神附录</p>
       <div className="catalogue-grid">
         {Object.entries(quoteCategories).map(([category, label]) => <section key={category} className="catalogue-group" aria-label={label}>
@@ -65,7 +66,7 @@ function QuoteCatalogue({ embedded = false }) {
         </section>)}
       </div>
     </div>
-    <footer className="editorial-footer"><a href="#/">← 返回原首页</a><a className="editorial-enter" href="#/formulas">进入</a></footer>
+    <footer className="editorial-footer"><a href="#/">← 返回首页</a><a className="editorial-enter" href="#/formulas">进入</a></footer>
   </section>;
 }
 
@@ -104,38 +105,13 @@ function QuoteDetail({ quote, page }) {
   </section>;
 }
 
-function DailyQuoteHome() {
-  const [today, setToday] = useState(featuredQuoteForDay);
-  useEffect(() => {
-    let timeout;
-    function sync() {
-      const now = new Date();
-      setToday(featuredQuoteForDay(now));
-      window.clearTimeout(timeout);
-      timeout = window.setTimeout(sync, Math.max(25, Math.min(msUntilQuoteDay(now) + 15, 60_000)));
-    }
-    sync();
-    document.addEventListener('visibilitychange', sync);
-    window.addEventListener('focus', sync);
-    window.addEventListener('pageshow', sync);
-    return () => {
-      window.clearTimeout(timeout);
-      document.removeEventListener('visibilitychange', sync);
-      window.removeEventListener('focus', sync);
-      window.removeEventListener('pageshow', sync);
-    };
-  }, []);
-  return <main className="cover-page editorial-page"><QuoteCover quote={today} daily /><QuoteCatalogue embedded /></main>;
-}
-
 export default function FeaturedQuotePage({ match }) {
   const { page, quote } = match;
-  if (page === 'daily') return <DailyQuoteHome />;
   return <main className="cover-page editorial-page">
     {page === 'library' ? <QuoteCatalogue /> : page === 'cover' ? <QuoteCover quote={quote} /> : quote ? <QuoteDetail quote={quote} page={page} /> :
       <section className="quote-screen editorial-screen editorial-detail">
         <div className="editorial-content detail-content"><RouteHeading className="editorial-detail-title">未找到语录</RouteHeading><p className="editorial-bio">这条语录的链接可能不完整。</p></div>
-        <footer className="editorial-footer"><a href="#/quotes">← 返回语录库</a><a href="#/quotes/daily">每日名言</a></footer>
+        <footer className="editorial-footer"><a href="#/quotes">← 返回语录库</a><a href="#/">回封面</a></footer>
       </section>}
   </main>;
 }

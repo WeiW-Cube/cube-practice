@@ -72,51 +72,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   text-decoration: none;
 }
 .screen-link:hover { text-decoration: underline; text-underline-offset: .23em; text-decoration-thickness: .065em; }
-.cover-quote-nav {
-  position: absolute;
-  inset-block-start: min(5svh, 36px);
-  inset-inline-start: 11.45%;
-  display: flex;
-  gap: clamp(16px, 2.2vw, 28px);
-  font-size: clamp(15px, 1.3vw, 18px);
-  font-weight: 700;
-  line-height: 1.3;
-}
-.cover-quote-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  text-underline-offset: .25em;
-  text-decoration-thickness: 1px;
-}
-.cover-quote-nav a:first-child { color: var(--accent); }
-@media (max-height: 360px) {
-  .cover-quote-nav { inset-block-start: 0; }
-}
-.quote-library-label {
-  position: absolute; inset-block-start: 6%; inset-inline-start: 11.45%;
-  font: 700 clamp(14px, 1.6vw, 24px)/1.4 "Cover Noto", system-ui, sans-serif;
-  margin: 0;
-}
-.quote-library-heading {
-  inset-inline-end: 11.35%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .8em;
-  min-block-size: 44px;
-  transform: translateY(-.6em);
-}
-.quote-library-heading > p { margin: 0; }
-.quote-library-heading a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  gap: .3em;
-  color: var(--accent);
-  text-underline-offset: .24em;
-  text-decoration-thickness: 1px;
-}
 .palette-0 { --surface: #e9ff5e; --foreground: #202b20; --accent: #3037bb; }
 .palette-1 { --surface: #ff7668; --foreground: #29232d; --accent: #271374; }
 .palette-2 { --surface: #442588; --foreground: #fffdf4; --accent: #ffad95; }
@@ -130,7 +85,4 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .quote-second[data-long] { font-size: min(12.4vw, 21.6svh); }
   .quote-en { margin: min(12.6vw, 8svh) 0 0 .55vw; font-size: clamp(16px, 4.43vw, 25px); }
   .screen-link { inset-inline-end: 8.6%; inset-block-end: 10.6%; font-size: clamp(18px, 5.1vw, 30px); }
-  .cover-quote-nav { inset-inline-start: 7.4%; }
-  .quote-library-label { inset-inline-start: 8%; }
-  .quote-library-heading { inset-inline-end: 8.6%; }
 }

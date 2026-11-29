@@ -45,7 +45,6 @@
   vertical-align: top;
   text-decoration: none !important;
 }
-.editorial-quote-link:hover { color: var(--cream); }
 .editorial-quote-link:hover .editorial-quote-line:last-child { text-decoration: underline; text-decoration-thickness: .045em; text-underline-offset: .105em; }
 .editorial-quote-line {
   --line-size: min(10.9vw, 18.7svh);
@@ -130,4 +129,12 @@
 @media (max-height: 520px) and (min-width: 651px) {
   .editorial-cover .editorial-content { margin-block-start: 1rem; }
   .quote-en.editorial-english { font-size: clamp(1rem, 3.7svh, 1.75rem); }
+}
+
+.mixed-covers .editorial-cover .editorial-content {
+  margin-block-start: clamp(1rem, 13svh, 8.5rem);
+}
+.mixed-covers .editorial-footer > span {
+  font-size: clamp(.875rem, 1.25vw, 1.125rem);
+  font-weight: 500;
 }

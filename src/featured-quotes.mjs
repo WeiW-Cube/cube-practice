@@ -1,4 +1,4 @@
-import { quoteDay } from './quotes.mjs';
+import { quoteDay, quoteIndex, quotes } from './quotes.mjs';
 
 export const quoteCategories = {
   cubing: '魔方名人',
@@ -171,12 +171,28 @@ export const featuredQuotes = [
 
 const byId = new Map(featuredQuotes.map(quote => [quote.id, quote]));
 const rotatingQuotes = featuredQuotes.filter(quote => quote.category !== 'extra');
-// The separate daily sayings series began on November 29, 2026 (Shanghai).
+// Keep the established Shanghai-date schedule for the daily saying.
 const anchor = Date.UTC(2026, 10, 29) / 86_400_000;
 
 export function featuredQuoteForDay(date = new Date()) {
   const offset = quoteDay(date) - anchor;
   return rotatingQuotes[((offset % rotatingQuotes.length) + rotatingQuotes.length) % rotatingQuotes.length];
+}
+
+export function coverSequenceForDay(date = new Date()) {
+  const quoteStart = rotatingQuotes.indexOf(featuredQuoteForDay(date));
+  const shortStart = quoteIndex(date);
+  const covers = [];
+  for (let index = 0; index < rotatingQuotes.length; index++) {
+    const quote = rotatingQuotes[(quoteStart + index) % rotatingQuotes.length];
+    covers.push({ kind: 'featured', quote });
+    const from = Math.floor(index * quotes.length / rotatingQuotes.length);
+    const to = Math.floor((index + 1) * quotes.length / rotatingQuotes.length);
+    for (let offset = from; offset < to; offset++) {
+      covers.push({ kind: 'short', quote: quotes[(shortStart + offset) % quotes.length] });
+    }
+  }
+  return covers;
 }
 
 export function featuredQuoteById(id) { return byId.get(id); }
