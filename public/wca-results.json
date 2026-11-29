@@ -17,7 +17,7 @@
       "roundNumber": 1,
       "best": 711,
       "average": 799,
-      "position": 13,
+      "position": 15,
       "attempts": [
         {
           "status": "OK",
@@ -38,6 +38,48 @@
         {
           "status": "OK",
           "centis": 729
+        }
+      ],
+      "singleMark": "",
+      "averageMark": ""
+    },
+    {
+      "id": "wcas-A-NanchangWinter2026-222-r1",
+      "athlete": "A",
+      "date": "2026-11-29",
+      "endDate": "2026-11-29",
+      "competition": "2026WCA南昌冬季魔方赛",
+      "event": "二阶",
+      "round": "第一轮",
+      "format": "Ao5",
+      "official": "https://cubing.com/competition/Nanchang-Winter-2026/live",
+      "source": "WCA 赛事直播",
+      "state": "live",
+      "competitionId": "NanchangWinter2026",
+      "roundNumber": 1,
+      "best": 224,
+      "average": 392,
+      "position": 22,
+      "attempts": [
+        {
+          "status": "OK",
+          "centis": 340
+        },
+        {
+          "status": "OK",
+          "centis": 288
+        },
+        {
+          "status": "OK",
+          "centis": 224
+        },
+        {
+          "status": "OK",
+          "centis": 561
+        },
+        {
+          "status": "OK",
+          "centis": 547
         }
       ],
       "singleMark": "",
@@ -101,7 +143,7 @@
       "roundNumber": 1,
       "best": 1376,
       "average": 1772,
-      "position": 119,
+      "position": 137,
       "attempts": [
         {
           "status": "OK",
@@ -129,6 +171,138 @@
     }
   ],
   "notices": [
+    {
+      "id": "wcas-B-NanchangWinter2026-333-r1",
+      "at": "2026-11-29T03:41:10.983Z",
+      "athlete": "B",
+      "competition": "2026WCA南昌冬季魔方赛",
+      "event": "三阶",
+      "round": "第一轮",
+      "before": {
+        "attempts": [
+          {
+            "status": "OK",
+            "centis": 1376
+          },
+          {
+            "status": "OK",
+            "centis": 1405
+          },
+          {
+            "status": "OK",
+            "centis": 2434
+          },
+          {
+            "status": "OK",
+            "centis": 1476
+          },
+          {
+            "status": "OK",
+            "centis": 4791
+          }
+        ],
+        "best": 1376,
+        "average": 1772,
+        "position": 119,
+        "singleMark": "",
+        "averageMark": ""
+      },
+      "after": {
+        "attempts": [
+          {
+            "status": "OK",
+            "centis": 1376
+          },
+          {
+            "status": "OK",
+            "centis": 1405
+          },
+          {
+            "status": "OK",
+            "centis": 2434
+          },
+          {
+            "status": "OK",
+            "centis": 1476
+          },
+          {
+            "status": "OK",
+            "centis": 4791
+          }
+        ],
+        "best": 1376,
+        "average": 1772,
+        "position": 137,
+        "singleMark": "",
+        "averageMark": ""
+      }
+    },
+    {
+      "id": "wcas-A-NanchangWinter2026-333-r1",
+      "at": "2026-11-29T03:41:10.983Z",
+      "athlete": "A",
+      "competition": "2026WCA南昌冬季魔方赛",
+      "event": "三阶",
+      "round": "第一轮",
+      "before": {
+        "attempts": [
+          {
+            "status": "OK",
+            "centis": 835
+          },
+          {
+            "status": "OK",
+            "centis": 834
+          },
+          {
+            "status": "OK",
+            "centis": 1023
+          },
+          {
+            "status": "OK",
+            "centis": 711
+          },
+          {
+            "status": "OK",
+            "centis": 729
+          }
+        ],
+        "best": 711,
+        "average": 799,
+        "position": 13,
+        "singleMark": "",
+        "averageMark": ""
+      },
+      "after": {
+        "attempts": [
+          {
+            "status": "OK",
+            "centis": 835
+          },
+          {
+            "status": "OK",
+            "centis": 834
+          },
+          {
+            "status": "OK",
+            "centis": 1023
+          },
+          {
+            "status": "OK",
+            "centis": 711
+          },
+          {
+            "status": "OK",
+            "centis": 729
+          }
+        ],
+        "best": 711,
+        "average": 799,
+        "position": 15,
+        "singleMark": "",
+        "averageMark": ""
+      }
+    },
     {
       "id": "wcas-A-NanchangWinter2026-pyram-r1",
       "at": "2026-11-29T02:39:40.293Z",
